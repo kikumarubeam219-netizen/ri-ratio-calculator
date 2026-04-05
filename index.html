@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R/I比 計算ツール — 肺リクルータビリティ評価</title>
+  <meta name="description" content="ARDS患者における肺リクルータビリティをベッドサイドで評価するためのR/I比（Recruitment-to-Inflation ratio）計算ツール。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 背景アニメーション用パーティクル -->
+  <div class="bg-particles" aria-hidden="true">
+    <div class="particle p1"></div>
+    <div class="particle p2"></div>
+    <div class="particle p3"></div>
+    <div class="particle p4"></div>
+    <div class="particle p5"></div>
+  </div>
+
+  <div class="app-container">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="header-icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
+          <path d="M8 12c0-2.21 1.79-4 4-4s4 1.79 4 4"/>
+          <path d="M8 12c0 2.21 1.79 4 4 4s4-1.79 4-4"/>
+          <circle cx="12" cy="12" r="1.5"/>
+        </svg>
+      </div>
+      <div class="header-text">
+        <h1>R/I比 計算ツール</h1>
+        <p class="subtitle">Recruitment-to-Inflation Ratio — 肺リクルータビリティ評価</p>
+      </div>
+    </header>
+
+    <!-- メインカード -->
+    <main class="main-card">
+      <!-- 入力セクション -->
+      <section class="input-section" aria-label="パラメータ入力">
+        <h2 class="section-title">
+          <span class="section-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </span>
+          パラメータ入力
+        </h2>
+
+        <div class="input-grid">
+          <!-- PEEP high -->
+          <div class="input-card" id="input-peep-high">
+            <label for="peepHigh" class="input-label">
+              <span class="label-badge high">HIGH</span>
+              高い PEEP 値
+            </label>
+            <div class="input-wrapper">
+              <input 
+                type="number" 
+                id="peepHigh" 
+                placeholder="例: 15" 
+                step="0.1"
+                min="0"
+                max="50"
+                autocomplete="off"
+              />
+              <span class="input-unit">cmH₂O</span>
+            </div>
+          </div>
+
+          <!-- PEEP low -->
+          <div class="input-card" id="input-peep-low">
+            <label for="peepLow" class="input-label">
+              <span class="label-badge low">LOW</span>
+              低い PEEP 値
+            </label>
+            <div class="input-wrapper">
+              <input 
+                type="number" 
+                id="peepLow" 
+                placeholder="例: 5" 
+                step="0.1"
+                min="0"
+                max="50"
+                autocomplete="off"
+              />
+              <span class="input-unit">cmH₂O</span>
+            </div>
+          </div>
+
+          <!-- VTe,plus -->
+          <div class="input-card" id="input-vte-plus">
+            <label for="vtePlus" class="input-label">
+              <span class="label-badge volume">VTe</span>
+              PEEP解除時の呼気換気量
+            </label>
+            <div class="input-wrapper">
+              <input 
+                type="number" 
+                id="vtePlus" 
+                placeholder="例: 800" 
+                step="1"
+                min="0"
+                max="5000"
+                autocomplete="off"
+              />
+              <span class="input-unit">mL</span>
+            </div>
+            <p class="input-hint">PEEP high → low 変更直後の呼気換気量</p>
+          </div>
+
+          <!-- Crs,low -->
+          <div class="input-card" id="input-crs-low">
+            <label for="crsLow" class="input-label">
+              <span class="label-badge compliance">Crs</span>
+              低PEEP時の静的コンプライアンス
+            </label>
+            <div class="input-wrapper">
+              <input 
+                type="number" 
+                id="crsLow" 
+                placeholder="例: 30" 
+                step="0.1"
+                min="0"
+                max="200"
+                autocomplete="off"
+              />
+              <span class="input-unit">mL/cmH₂O</span>
+            </div>
+            <p class="input-hint">低PEEP条件下における呼吸器系のコンプライアンス</p>
+          </div>
+        </div>
+
+        <!-- 計算ボタン -->
+        <div class="button-row">
+          <button type="button" id="btnCalculate" class="btn-calculate" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="2" width="16" height="20" rx="2"/>
+              <line x1="8" y1="6" x2="16" y2="6"/>
+              <line x1="8" y1="10" x2="16" y2="10"/>
+              <line x1="8" y1="14" x2="12" y2="14"/>
+              <line x1="8" y1="18" x2="12" y2="18"/>
+            </svg>
+            R/I比を計算する
+          </button>
+          <button type="button" id="btnReset" class="btn-reset" title="入力をリセット">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 4 1 10 7 10"/>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+            </svg>
+            リセット
+          </button>
+        </div>
+      </section>
+
+      <!-- 結果セクション -->
+      <section class="result-section hidden" id="resultSection" aria-label="計算結果">
+        <h2 class="section-title">
+          <span class="section-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+          </span>
+          計算結果
+        </h2>
+
+        <!-- R/I比メイン結果 -->
+        <div class="result-main" id="resultMain">
+          <div class="result-ratio-container">
+            <span class="result-label">R/I 比</span>
+            <span class="result-value" id="resultRatio">—</span>
+          </div>
+          <div class="result-gauge">
+            <div class="gauge-track">
+              <div class="gauge-fill" id="gaugeFill"></div>
+              <div class="gauge-marker" id="gaugeMarker"></div>
+              <div class="gauge-threshold"></div>
+            </div>
+            <div class="gauge-labels">
+              <span>0</span>
+              <span class="gauge-threshold-label">0.5</span>
+              <span>1.0+</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 判定メッセージ -->
+        <div class="result-interpretation" id="resultInterpretation">
+          <div class="interpretation-icon" id="interpretationIcon"></div>
+          <div class="interpretation-text">
+            <p class="interpretation-title" id="interpretationTitle"></p>
+            <p class="interpretation-desc" id="interpretationDesc"></p>
+          </div>
+        </div>
+
+        <!-- 詳細計算過程 -->
+        <div class="result-details" id="resultDetails">
+          <button type="button" class="details-toggle" id="btnToggleDetails" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+            計算過程の詳細を表示
+          </button>
+          <div class="details-content hidden" id="detailsContent">
+            <div class="detail-step">
+              <span class="step-number">1</span>
+              <div class="step-info">
+                <span class="step-label">ΔPEEP（PEEP差分）</span>
+                <span class="step-formula">PEEP<sub>high</sub> − PEEP<sub>low</sub></span>
+                <span class="step-result" id="detailDeltaPeep">—</span>
+              </div>
+            </div>
+            <div class="detail-step">
+              <span class="step-number">2</span>
+              <div class="step-info">
+                <span class="step-label">V<sub>inflated</sub>（予測膨張量）</span>
+                <span class="step-formula">C<sub>rs,low</sub> × ΔPEEP</span>
+                <span class="step-result" id="detailVInflated">—</span>
+              </div>
+            </div>
+            <div class="detail-step">
+              <span class="step-number">3</span>
+              <div class="step-info">
+                <span class="step-label">V<sub>recruited</sub>（リクルート量）</span>
+                <span class="step-formula">V<sub>Te,plus</sub> − V<sub>inflated</sub></span>
+                <span class="step-result" id="detailVRecruited">—</span>
+              </div>
+            </div>
+            <div class="detail-step highlight">
+              <span class="step-number">4</span>
+              <div class="step-info">
+                <span class="step-label">R/I 比</span>
+                <span class="step-formula">V<sub>recruited</sub> ÷ V<sub>inflated</sub></span>
+                <span class="step-result" id="detailRIRatio">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 解説セクション -->
+      <section class="info-section">
+        <details class="info-accordion" id="infoAccordion">
+          <summary class="info-summary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            R/I比について（臨床的解釈の目安）
+          </summary>
+          <div class="info-content">
+            <div class="info-card high-ri">
+              <div class="info-card-header">
+                <span class="info-badge high">R/I ≥ 0.5</span>
+                <span class="info-card-title">リクルータビリティ：高い</span>
+              </div>
+              <p>虚脱した肺胞が開通する余地が大きいことを示唆します。高PEEP設定が肺胞保護に有利に働く可能性があります。</p>
+            </div>
+            <div class="info-card low-ri">
+              <div class="info-card-header">
+                <span class="info-badge low">R/I < 0.5</span>
+                <span class="info-card-title">リクルータビリティ：低い</span>
+              </div>
+              <p>高PEEPが過膨張を招くリスクが高いため、低めのPEEP設定が推奨されます。特にR/I比 0.3〜0.4未満の場合は注意が必要です。</p>
+            </div>
+            <p class="info-disclaimer">
+              ※ 本ツールは臨床判断の補助を目的としています。治療方針の決定には総合的な臨床評価が必要です。
+            </p>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <!-- フッター -->
+    <footer class="app-footer">
+      <p>R/I比計算ツール — Single-breath derecruitment maneuver に基づく肺リクルータビリティ評価</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
